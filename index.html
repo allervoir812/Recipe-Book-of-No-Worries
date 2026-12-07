@@ -18,6 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#login[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -241,7 +242,7 @@ function seasonView(){const names=fridgeNames(),S=sSort();
  +`<div class="ctabs" style="margin:14px 0 4px">${[...Array(12)].map((_,i)=>`<button class="${sm===i+1?'on':''}" onclick="sm=${i+1};sing='전체';render()">${i+1}월</button>`).join('')}</div>`
  +`<div class="sec">${sm}월 제철 재료<span><button onclick="editSea()" style="color:var(--t)">재료 편집</button></span></div>`
  +(S.map((x,k)=>{const c=sCnt(x[0]);return `<div class="ent" style="display:flex;align-items:center;gap:10px;padding:12px 18px">${iconTile('si'+k,x[1],x[0]).replace('ico lg ipick','ico ipick')}<button onclick="sing=sing==='${esc(x[0])}'?'전체':'${esc(x[0])}';render()" style="display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0"><span class="nm" style="flex:1">${esc(x[0])}</span>${c?`<span class="s" style="margin:0;${sing===x[0]?'color:var(--t);font-weight:700':''}">레시피 ${c}개</span>`:''}</button></div>`+(sing===x[0]&&c?recipes.filter(r=>r.ings.some(i=>i.n.includes(x[0]))).map(r=>entry(r,names)).join(''):'')}).join('')||'<div class="empty">제철 재료를 추가해 보세요</div>')}
-function seasonInit(){sSort().forEach((x,k)=>{const e=$('#si'+k);if(e)e._fn=v=>{x[1]=v}})}
+function seasonInit(){sSort().forEach((x,k)=>{const e=$('#si'+k);if(e)e._fn=v=>{x[1]=v;save()}})}
 function editSea(){const st=document.body.classList.contains('open')?$('#sheet').scrollTop:0,L=getS(sm);
  openSheet(`<h2>${sm}월 제철 재료 편집</h2><div class="note" style="margin:2px 0 6px">아이콘은 목록에서 동그라미를 눌러 바꿀 수 있어요.</div>`
  +L.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input value="${esc(x[0])}" onchange="renSea(${i},this.value)"><button class="x" onclick="delSea(${i})" aria-label="삭제">${ic('x',16)}</button></div>`).join('')
@@ -250,7 +251,7 @@ function renSea(i,v){v=v.trim();const L=getS(sm);if(!v||L.some((x,k)=>k!==i&&x[0
 function delSea(i){getS(sm).splice(i,1);sing='전체';editSea()}
 function addSea(){const L=getS(sm);L.push([uniq('새 재료',L.map(x=>x[0])),'']);editSea();const a=document.querySelectorAll('#sheet input[onchange^=renSea]');const e=a[a.length-1];e.focus();e.select()}
 
-function render(){const sx=document.querySelector('.ctabs')?.scrollLeft||0;$('#app').innerHTML=(tab==='home'?home():tab==='find'?find():tab==='season'?seasonView():fridgeView())+`<button class="fab" onclick="importSheet()" aria-label="레시피 가져오기">${ic('plus',26,2)}</button>`;if(tab==='season')seasonInit();const c=document.querySelector('.ctabs');if(c){if(tab==='season'){const o=c.querySelector('.on');c.scrollLeft=sx||(o?o.offsetLeft-120:0)}else c.scrollLeft=sx}}
+function render(){save();const sx=document.querySelector('.ctabs')?.scrollLeft||0;$('#app').innerHTML=(tab==='home'?home():tab==='find'?find():tab==='season'?seasonView():fridgeView())+`<button class="fab" onclick="importSheet()" aria-label="레시피 가져오기">${ic('plus',26,2)}</button>`;if(tab==='season')seasonInit();const c=document.querySelector('.ctabs');if(c){if(tab==='season'){const o=c.querySelector('.on');c.scrollLeft=sx||(o?o.offsetLeft-120:0)}else c.scrollLeft=sx}}
 
 const tileInner=(v,fb)=>isImg(v)?`<img src="${v}" alt="">`:v?esc(v):fb?`<span style="opacity:.5">${esc(first(fb))}</span>`:ic('plus',20);
 const iconTile=(id,val,fb)=>`<span class="ico lg ipick" id="${id}" data-icon="${esc(val)}" data-fb="${esc(fb)}"><span class="in">${tileInner(val,fb)}</span><input class="ovl" aria-label="아이콘 입력" autocomplete="off" oninput="tileIn('${id}',this)" onkeydown="tileKey('${id}',event)" onpaste="popPaste('${id}',event)"></span>`;
@@ -355,7 +356,7 @@ function addStep(){$('#pp').insertAdjacentHTML('beforeend',stepRow(''));renumSte
 function addRow(){$('#pi').insertAdjacentHTML('beforeend',`<div class="erow"><input><input placeholder="분량"><button onclick="this.parentNode.remove()">${ic('x',16)}</button></div>`)}
 function saveP(){const ings=[...document.querySelectorAll('#pi .erow')].map(r=>({n:r.children[0].value.trim(),a:r.children[1].value.trim()})).filter(i=>i.n);
  const steps=[...document.querySelectorAll('#pp textarea')].map(t=>t.value.trim()).filter(Boolean);
- recipes.unshift({id:nid++,icon:getIcon('pe'),memo:$('#pmemo').value.trim(),title:$('#pt').value.trim()||'제목 없음',cat:$('#pc').value,sub:$('#psub').value,ings,steps});
+ recipes.unshift({id:newId(),ts:Date.now(),icon:getIcon('pe'),memo:$('#pmemo').value.trim(),title:$('#pt').value.trim()||'제목 없음',cat:$('#pc').value,sub:$('#psub').value,ings,steps});
  closeSheet();tab='home';cat='전체';q='';homeReady=false;render();toast('저장했어요')}
 
 function addFridge(){openSheet(`<h2>냉장고에 재료 넣기</h2>
@@ -364,7 +365,7 @@ function addFridge(){openSheet(`<h2>냉장고에 재료 넣기</h2>
  <div class="note">오른쪽은 구입일이에요. 산 지 일주일이 넘으면 위에 알려줘요.</div>
  <button class="btn" onclick="saveF()">추가</button>`)}
 function saveF(){const n=$('#fn').value.trim();if(!n){toast('재료 이름을 입력해 주세요');return}
- fridge.push({id:nid++,icon:getIcon('fi'),n,qty:$('#fq').value.trim()||'1개',loc:$('#fl').value,bought:$('#fe').value||todayStr(0)});closeSheet();render();toast('냉장고에 넣었어요')}
+ fridge.push({id:newId(),icon:getIcon('fi'),n,qty:$('#fq').value.trim()||'1개',loc:$('#fl').value,bought:$('#fe').value||todayStr(0)});closeSheet();render();toast('냉장고에 넣었어요')}
 function editF(id){const f=fridge.find(x=>x.id===id);openSheet(`<div class="trow" style="margin-bottom:10px">${iconTile('fi',f.icon||'',f.n)}<h2 style="margin:0">${esc(f.n)}</h2></div>
  <input id="fq" value="${esc(f.qty)}" style="margin-bottom:8px"><div class="g2"><select id="fl">${['냉장','냉동','실온'].map(l=>`<option ${l===f.loc?'selected':''}>${l}</option>`).join('')}</select><input id="fe" type="date" value="${f.bought}" aria-label="구입일"><div class="note" style="grid-column:1/-1;margin:0">오른쪽은 구입일이에요</div></div>
  <button class="btn" onclick="f=fridge.find(x=>x.id===${id});f.icon=getIcon('fi');f.qty=$('#fq').value;f.loc=$('#fl').value;f.bought=$('#fe').value;closeSheet();render()">저장</button>`)}
@@ -399,7 +400,58 @@ function renSub(i,j,v){v=v.trim();const c=cats[i];if(!v||c.subs.some((x,k)=>k!==
 function delSub(i,j){const c=cats[i],o=c.subs[j];c.subs.splice(j,1);recipes.forEach(r=>{if(r.cat===c.name&&r.sub===o)r.sub=''});if(cat===c.name&&subF===o)subF='전체';editCats();render()}
 function addSub(i){const c=cats[i];c.subs.push(uniq('새 하위 분류',c.subs));editCats();render();const a=document.querySelectorAll('#sheet input[onchange^=renSub]');let t=null;a.forEach(e=>{if(e.getAttribute('onchange').startsWith(`renSub(${i},${c.subs.length-1},`))t=e});t&&(t.focus(),t.select())}
 
+const KEY='recipebook.v1';let _warned=false;
+const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({recipes,fridge,cats,nid,smap}))}catch(e){if(!_warned){_warned=true;try{toast('저장 공간이 가득 찼어요. 사진을 줄여 주세요')}catch(_){}}}}
+function save(){saveLocal();if(window.cloudPush)window.cloudPush()}
+function getState(){return{recipes,fridge,cats,smap}}
+function applyRemote(d){if(d.recipes)recipes=d.recipes;if(d.fridge)fridge=d.fridge;if(d.cats&&d.cats.length)cats=d.cats;if(d.smap){for(const k in smap)delete smap[k];Object.assign(smap,d.smap)}
+ saveLocal();const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.recipes)){recipes=d.recipes;fridge=d.fridge||fridge;cats=d.cats||cats;nid=Math.max(d.nid||100,nid);Object.assign(smap,d.smap||{})}}catch(e){}
+
 render();
+</script>
+<div id="login" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center">
+<div style="font-size:26px;font-weight:800;color:var(--td)">No worries<br>레시피북</div>
+<div style="color:var(--mute);font-size:14px">구글 계정으로 로그인하면 레시피가 저장돼요</div>
+<button class="btn" id="lgbtn" style="max-width:280px" onclick="rbLogin()">Google로 로그인</button>
+<div id="lgerr" style="color:var(--coral);font-size:13px;min-height:18px"></div></div>
+<script src="config.js"></script>
+<script type="module">
+const cfg=window.FIREBASE_CONFIG;
+if(cfg){try{
+ const B='https://www.gstatic.com/firebasejs/10.12.2/';
+ const [AP,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ await startCloud(AP,A,F)
+}catch(e){console.error(e)}}
+async function startCloud(AP,A,F){
+ const app=AP.initializeApp(cfg),auth=A.getAuth(app);let db;
+ try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+ const base=['recipebook','main'],$=id=>document.getElementById(id);
+ const js=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+ const err=e=>{$('lgerr').textContent=e&&e.code==='auth/popup-closed-by-user'?'':'로그인에 실패했어요: '+(e&&(e.code||e.message)||'')};
+ window.rbLogin=()=>{$('lgerr').textContent='';const p=new A.GoogleAuthProvider();A.signInWithPopup(auth,p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))A.signInWithRedirect(auth,p).catch(err);else err(e)})};
+ A.getRedirectResult(auth).catch(err);
+ let user=null,unsubs=[],timer=null,live=false,synced={r:{},f:{},m:''};const got={r:null,f:null,m:null};
+ const clear=()=>{unsubs.forEach(u=>u());unsubs=[];live=false;got.r=got.f=got.m=null;synced={r:{},f:{},m:''}};
+ const docRef=(n,id)=>F.doc(db,...base,n,String(id));
+ function flush(){if(!live)return;const st=getState(),now=Date.now();
+  st.recipes.forEach((r,i)=>{if(!r.ts)r.ts=now-i*1000});
+  for(const [k,arr,n] of [['r',st.recipes,'recipes'],['f',st.fridge,'fridge']]){
+   const ids=new Set();arr.forEach(o=>{const id=String(o.id);ids.add(id);const str=js(o);if(synced[k][id]!==str){synced[k][id]=str;F.setDoc(docRef(n,id),JSON.parse(str)).catch(console.error)}});
+   Object.keys(synced[k]).forEach(id=>{if(!ids.has(id)){delete synced[k][id];F.deleteDoc(docRef(n,id)).catch(console.error)}})}
+  const m={cats:st.cats,smap:js(st.smap)},ms=js(m);if(synced.m!==ms){synced.m=ms;F.setDoc(F.doc(db,...base,'meta','state'),JSON.parse(ms)).catch(console.error)}}
+ window.cloudPush=()=>{if(!live)return;clearTimeout(timer);timer=setTimeout(flush,350)};
+ function ready(){if(got.r===null||got.f===null||got.m===null)return;
+  if(!got.m.exists){if(got.m.server){live=true;flush()}return}
+  live=true;let sm={};try{sm=JSON.parse(got.m.data.smap||'{}')}catch(e){}
+  applyRemote({recipes:got.r.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),fridge:got.f,cats:got.m.data.cats,smap:sm})}
+ function listen(){
+  unsubs.push(F.onSnapshot(F.collection(db,...base,'recipes'),s=>{const a=[];synced.r={};s.forEach(d=>{const o=d.data();synced.r[d.id]=js(o);a.push(o)});got.r=a;ready()}));
+  unsubs.push(F.onSnapshot(F.collection(db,...base,'fridge'),s=>{const a=[];synced.f={};s.forEach(d=>{const o=d.data();synced.f[d.id]=js(o);a.push(o)});got.f=a;ready()}));
+  unsubs.push(F.onSnapshot(F.doc(db,...base,'meta','state'),s=>{got.m={exists:s.exists(),data:s.exists()?s.data():null,server:!s.metadata.fromCache};if(s.exists()){synced.m=js({cats:s.data().cats,smap:s.data().smap})}ready()}))}
+ A.onAuthStateChanged(auth,u=>{user=u;clear();if(u){$('login').hidden=true;listen()}else $('login').hidden=false})
+}
 </script>
 </body>
 </html>

@@ -252,7 +252,7 @@ function renSea(i,v){v=v.trim();const L=getS(sm);if(!v||L.some((x,k)=>k!==i&&x[0
 function delSea(i){getS(sm).splice(i,1);sing='전체';editSea()}
 function addSea(){const L=getS(sm);L.push([uniq('새 재료',L.map(x=>x[0])),'']);editSea();const a=document.querySelectorAll('#sheet input[onchange^=renSea]');const e=a[a.length-1];e.focus();e.select()}
 
-function render(){save();const sx=document.querySelector('.ctabs')?.scrollLeft||0;$('#app').innerHTML=(tab==='home'?home():tab==='find'?find():tab==='season'?seasonView():fridgeView())+`<button class="fab" onclick="importSheet()" aria-label="레시피 가져오기">${ic('plus',26,2)}</button>`;if(tab==='season')seasonInit();const c=document.querySelector('.ctabs');if(c){if(tab==='season'){const o=c.querySelector('.on');c.scrollLeft=sx||(o?o.offsetLeft-120:0)}else c.scrollLeft=sx}}
+function render(){save();const sx=document.querySelector('.ctabs')?.scrollLeft||0;$('#app').innerHTML=(tab==='home'?home():tab==='find'?find():tab==='season'?seasonView():fridgeView());if(tab==='season')seasonInit();const c=document.querySelector('.ctabs');if(c){if(tab==='season'){const o=c.querySelector('.on');c.scrollLeft=sx||(o?o.offsetLeft-120:0)}else c.scrollLeft=sx}}
 
 const tileInner=(v,fb)=>isImg(v)?`<img src="${v}" alt="">`:v?esc(v):fb?`<span style="opacity:.5">${esc(first(fb))}</span>`:ic('plus',20);
 const iconTile=(id,val,fb)=>`<span class="ico lg ipick" id="${id}" data-icon="${esc(val)}" data-fb="${esc(fb)}"><span class="in">${tileInner(val,fb)}</span><input class="ovl" aria-label="아이콘 입력" autocomplete="off" oninput="tileIn('${id}',this)" onkeydown="tileKey('${id}',event)" onpaste="popPaste('${id}',event)"></span>`;
@@ -273,13 +273,16 @@ function pickPhoto(id){const f=document.createElement('input');f.type='file';f.a
  rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const x=recipes.find(v=>v.id===id);x.photo=c.toDataURL('image/jpeg',.82);x.madeAt=todayStr(0);render();detail(id);toast('완성 사진을 올렸어요')};im.src=rd.result};rd.readAsDataURL(file)};f.click()}
 function delPhoto(id){const x=recipes.find(v=>v.id===id);delete x.photo;delete x.madeAt;render();detail(id)}
+function srcLink(u){if(!/^https?:\/\//i.test(u||''))return '';let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}
+ const yt=/(^|\.)(youtube\.com|youtu\.be)$/.test(h);return `<a href="${esc(u)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:2px;color:var(--t);font-size:14px;margin-top:4px;text-decoration:none">${yt?'유튜브 원본 보기':esc(h)+' 원본 보기'}${ic('chev',14)}</a>`}
+function askDelete(id){const r=recipes.find(x=>x.id===id);openSheet(`<h2>레시피를 삭제할까요?</h2><div class="note" style="margin:6px 0 4px">'${esc(r.title)}'을(를) 삭제하면 되돌릴 수 없어요.</div><button class="btn" style="background:var(--coral)" onclick="recipes=recipes.filter(x=>x.id!==${id});closeSheet();render();toast('삭제했어요')">삭제</button><button class="btn sub" onclick="detail(${id})">취소</button>`)}
 function detail(id){const r=recipes.find(x=>x.id===id),names=fridgeNames(),s=status(r,names);
- openSheet(`${photoBlock(r)}<div style="display:flex;gap:12px;align-items:center">${iconTile('di',r.icon||'',r.title)}<div><h2>${esc(r.title)}</h2></div></div>
+ openSheet(`<div style="display:flex;justify-content:flex-end;gap:18px;font-size:14px;margin:-4px 0 8px"><button onclick="editRecipe(${r.id})" style="color:var(--t);font-weight:700">편집</button><button onclick="askDelete(${r.id})" style="color:var(--mute)">삭제</button></div>${photoBlock(r)}<div style="display:flex;gap:12px;align-items:center">${iconTile('di',r.icon||'',r.title)}<div><h2>${esc(r.title)}</h2>${srcLink(r.src)}</div></div>
  <div class="g2" style="margin-top:16px"><select id="dc" onchange="setCat(${r.id},this.value)">${catOpts(r.cat)}</select><select id="ds" onchange="setSub(${r.id},this.value)">${subOpts(r.cat,r.sub)}</select></div>
  <h4>재료</h4>${r.ings.map(i=>{const st=need(r).includes(i),h=hasIng(i,names)||!st;return `<div class="ing"><span>${esc(i.n)} <span style="color:var(--mute)">${esc(i.a)}</span></span><em class="${h?'y':'n'}">${h?(st?'보유':'기본 양념'):''}</em></div>`}).join('')}
  <h4>만드는 법</h4>${r.steps.map((t,i)=>`<div class="step"><b>${String(i+1).padStart(2,'0')}</b><div>${esc(t)}</div></div>`).join('')}
  ${r.memo?`<h4>메모</h4><div style="white-space:pre-line;color:var(--ink)">${esc(r.memo)}</div>`:''}
- <button class="act dng" style="margin-top:14px" onclick="recipes=recipes.filter(x=>x.id!==${r.id});closeSheet();render();toast('삭제했어요')">레시피 삭제</button>`);
+`);
  $('#di')._fn=v=>{r.icon=v;render()}}
 
 const SAMPLE=`백종원 스타일 참치김치볶음밥 🍳
@@ -337,27 +340,30 @@ function parse(t){
  const g=guess(title||ings.map(i=>i.n).join(' '));
  return{title:title,serv,time,cat:g.cat,sub:g.sub,ings,steps,memo:memo.join('\n'),filled}}
 function doParse(){const t=$('#raw').value.trim();if(!t){toast('레시피 글을 먼저 붙여넣어 주세요');return}
- const p=parse(t);
- openSheet(`<h2>이렇게 정리했어요</h2><div class="note" style="margin:2px 0 6px">잘못된 곳은 직접 고친 뒤 저장하세요.</div>
- <div class="trow">${iconTile('pe','','')}<input id="pt" value="${esc(p.title)}" placeholder="제목을 입력하세요" style="font-weight:700;font-size:17px;min-width:0${p.title?'':';border-color:var(--coral)'}"></div>${p.title?'':'<div class="note" style="color:var(--coral)">붙여넣은 글에 제목이 없어서 비워뒀어요. 직접 입력해 주세요.</div>'}${p.filled?`<div class="note">분량이 없던 재료 ${p.filled}개는 만드는 법에서 찾아 채웠어요. 맞는지 확인해 주세요.</div>`:''}
+ const p=parse(t),m=t.match(/https?:\/\/[^\s)\]]+/);p.src=m?m[0]:'';if(m)p.memo=p.memo.split(m[0]).join('').trim();editor(p,null)}
+function editRecipe(id){const r=recipes.find(x=>x.id===id);editor({title:r.title,cat:r.cat,sub:r.sub,ings:r.ings,steps:r.steps,memo:r.memo||'',src:r.src||'',icon:r.icon||'',filled:0},id)}
+function editor(p,id){
+ openSheet(`<h2>${id?'레시피 편집':'이렇게 정리했어요'}</h2>${id?'':'<div class="note" style="margin:2px 0 6px">잘못된 곳은 직접 고친 뒤 저장하세요.</div>'}
+ <div class="trow">${iconTile('pe',p.icon||'',p.title||'')}<input id="pt" value="${esc(p.title)}" placeholder="제목을 입력하세요" style="font-weight:700;font-size:17px;min-width:0${p.title?'':';border-color:var(--coral)'}"></div>${p.title||id?'':'<div class="note" style="color:var(--coral)">붙여넣은 글에 제목이 없어서 비워뒀어요. 직접 입력해 주세요.</div>'}${p.filled?`<div class="note">분량이 없던 재료 ${p.filled}개는 만드는 법에서 찾아 채웠어요. 맞는지 확인해 주세요.</div>`:''}
  <div class="g2" style="margin-top:8px"><select id="pc" onchange="refreshSub('psub',this.value)">${catOpts(p.cat)}</select><select id="psub">${subOpts(p.cat,p.sub)}</select></div>
- 
+ <input id="psrc" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="출처 링크 (유튜브 등, 선택)" value="${esc(p.src||'')}" style="margin-top:8px">
  <h4>재료 ${p.ings.length}개</h4><div id="pi">${p.ings.map(i=>`<div class="erow"><input value="${esc(i.n)}"><input value="${esc(i.a)}" placeholder="분량"><button onclick="this.parentNode.remove()" aria-label="삭제">${ic('x',16)}</button></div>`).join('')}</div>
  <button class="pill" style="margin:4px 0 0" onclick="addRow()">+ 재료 추가</button>
  <h4 id="pcnt">만드는 법 ${p.steps.length}단계</h4><div id="pp">${p.steps.map(stepRow).join('')}</div>
  <button class="pill" style="margin:4px 0 0" onclick="addStep()">+ 순서 추가</button>
  <h4>메모</h4><textarea id="pmemo" rows="3" placeholder="메모 (선택)">${esc(p.memo)}</textarea>
- <button class="btn" onclick="saveP()">레시피북에 저장</button>`);
+ ${id?`<button class="btn" onclick="saveE(${id})">저장</button><button class="btn sub" onclick="detail(${id})">취소</button>`:'<button class="btn" onclick="saveP()">레시피북에 저장</button>'}`);
  renumSteps()}
+const fixUrl=v=>{v=(v||'').trim();return v&&!/^https?:\/\//i.test(v)?'https://'+v:v};
+function readEd(){return{ings:[...document.querySelectorAll('#pi .erow')].map(r=>({n:r.children[0].value.trim(),a:r.children[1].value.trim()})).filter(i=>i.n),steps:[...document.querySelectorAll('#pp textarea')].map(t=>t.value.trim()).filter(Boolean),memo:$('#pmemo').value.trim(),title:$('#pt').value.trim()||'제목 없음',cat:$('#pc').value,sub:$('#psub').value,src:fixUrl($('#psrc').value),icon:getIcon('pe')}}
+function saveE(id){const r=recipes.find(x=>x.id===id);Object.assign(r,readEd());render();detail(id);toast('수정했어요')}
 const stepRow=t=>`<div class="srow"><b></b><textarea rows="${Math.min(7,Math.max(2,Math.ceil(t.length/24)))}">${esc(t)}</textarea><div class="sbtn"><button onclick="mvStep(this,-1)" aria-label="위로">${ic('up',16)}</button><button onclick="mvStep(this,1)" aria-label="아래로">${ic('down',16)}</button><button onclick="rmStep(this)" aria-label="삭제">${ic('x',16)}</button></div></div>`;
 function renumSteps(){const a=document.querySelectorAll('#pp .srow');a.forEach((r,i)=>r.querySelector('b').textContent=String(i+1).padStart(2,'0'));const h=$('#pcnt');if(h)h.textContent='만드는 법 '+a.length+'단계'}
 function mvStep(b,d){const row=b.closest('.srow'),p=row.parentNode;if(d<0){if(row.previousElementSibling)p.insertBefore(row,row.previousElementSibling)}else if(row.nextElementSibling)p.insertBefore(row.nextElementSibling,row);renumSteps()}
 function rmStep(b){b.closest('.srow').remove();renumSteps()}
 function addStep(){$('#pp').insertAdjacentHTML('beforeend',stepRow(''));renumSteps();const a=document.querySelectorAll('#pp textarea');a[a.length-1].focus()}
 function addRow(){$('#pi').insertAdjacentHTML('beforeend',`<div class="erow"><input><input placeholder="분량"><button onclick="this.parentNode.remove()">${ic('x',16)}</button></div>`)}
-function saveP(){const ings=[...document.querySelectorAll('#pi .erow')].map(r=>({n:r.children[0].value.trim(),a:r.children[1].value.trim()})).filter(i=>i.n);
- const steps=[...document.querySelectorAll('#pp textarea')].map(t=>t.value.trim()).filter(Boolean);
- recipes.unshift({id:newId(),ts:Date.now(),icon:getIcon('pe'),memo:$('#pmemo').value.trim(),title:$('#pt').value.trim()||'제목 없음',cat:$('#pc').value,sub:$('#psub').value,ings,steps});
+function saveP(){const e=readEd();recipes.unshift({id:newId(),ts:Date.now(),...e});
  closeSheet();tab='home';cat='전체';q='';homeReady=false;render();toast('저장했어요')}
 
 function addFridge(){openSheet(`<h2>냉장고에 재료 넣기</h2>

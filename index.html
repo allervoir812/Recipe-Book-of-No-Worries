@@ -200,7 +200,8 @@ function home(){const names=fridgeNames();
  +`<div class="sbox" style="margin-top:0"><input placeholder="레시피 이름·재료 검색" value="${esc(q)}" id="hq" oninput="q=this.value;upList()"></div>`
  +`<div class="ctabs">${[{name:'전체'},...cats].map((c,i)=>`<button class="${cat===c.name?'on':''}" onclick="selCat(${i-1})">${esc(c.name)}</button>`).join('')}</div>`
  +(subList().length?`<div class="stabs">${['전체',...subList()].map((c,i)=>`<button class="${subF===c?'on':''}" onclick="selSub(${i-1})">${esc(c)}</button>`).join('')}</div>`:'')
- +`<div id="hl">${homeList()}</div>`}
+ +`<div id="hl">${homeList()}</div>`
+ +`<div style="display:flex;justify-content:center;gap:18px;margin:26px 0 8px;font-size:13px;color:var(--mute)"><button onclick="exportBackup()">백업 내보내기</button><button onclick="$('#bk').click()">백업에서 복원</button></div><input type="file" id="bk" accept=".json,application/json" hidden onchange="readBackup(this)">`}
 function homeList(){const names=fridgeNames();
  const list=recipes.filter(r=>(cat==='전체'||r.cat===cat)&&(subF==='전체'||r.sub===subF)&&(!q||r.title.includes(q)||r.ings.some(i=>i.n.includes(q)))&&(!homeReady||status(r,names).miss.length===0));
  return `<div class="sec">${esc(cat)}${subF!=='전체'?' › '+esc(subF):''}<span>${list.length}개<button onclick="editCats()" style="color:var(--t);margin-left:10px">분류 편집</button></span></div>`
@@ -399,6 +400,15 @@ function renSub(i,j,v){v=v.trim();const c=cats[i];if(!v||c.subs.some((x,k)=>k!==
  const o=c.subs[j];c.subs[j]=v;recipes.forEach(r=>{if(r.cat===c.name&&r.sub===o)r.sub=v});if(cat===c.name&&subF===o)subF=v;editCats();render()}
 function delSub(i,j){const c=cats[i],o=c.subs[j];c.subs.splice(j,1);recipes.forEach(r=>{if(r.cat===c.name&&r.sub===o)r.sub=''});if(cat===c.name&&subF===o)subF='전체';editCats();render()}
 function addSub(i){const c=cats[i];c.subs.push(uniq('새 하위 분류',c.subs));editCats();render();const a=document.querySelectorAll('#sheet input[onchange^=renSub]');let t=null;a.forEach(e=>{if(e.getAttribute('onchange').startsWith(`renSub(${i},${c.subs.length-1},`))t=e});t&&(t.focus(),t.select())}
+
+function exportBackup(){const d={app:'recipebook',v:1,at:new Date().toISOString(),recipes,fridge,cats,smap};
+ const name='recipebook-backup-'+todayStr(0).replace(/-/g,'')+'.json',blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+ try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('백업 파일을 내려받았어요')}
+let _bk=null;
+function readBackup(inp){const f=inp.files[0];inp.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.app!=='recipebook'||!Array.isArray(d.recipes)||!Array.isArray(d.fridge))throw 0;_bk=d;
+  openSheet(`<h2>백업에서 복원</h2><div class="note" style="margin:2px 0 14px">지금 레시피 ${recipes.length}개, 냉장고 재료 ${fridge.length}개가 백업의 레시피 ${d.recipes.length}개, 냉장고 재료 ${d.fridge.length}개로 바뀌어요. 지금 내용은 사라지니 필요하면 먼저 백업을 내보내 두세요.</div><button class="btn" onclick="restoreBackup()">복원하기</button><button class="btn sub" onclick="closeSheet()">취소</button>`)}catch(e){toast('백업 파일이 아니에요')}};rd.readAsText(f)}
+function restoreBackup(){const d=_bk;if(!d)return;recipes=d.recipes;fridge=d.fridge;if(Array.isArray(d.cats)&&d.cats.length)cats=d.cats;for(const k in smap)delete smap[k];Object.assign(smap,d.smap||{});_bk=null;cat='전체';subF='전체';closeSheet();render();toast('복원했어요')}
 
 const KEY='recipebook.v1';let _warned=false;
 const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);

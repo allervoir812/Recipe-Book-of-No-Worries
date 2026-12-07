@@ -181,6 +181,14 @@ function toast(m){const t=$('#toast');t.style.pointerEvents='';t.textContent=m;t
 function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;document.body.classList.add('open');$('#sheet').scrollTop=0}
 function closeSheet(){document.body.classList.remove('open')}
 $('#sheet-bg').onclick=closeSheet;
+(()=>{const sh=$('#sheet');let y0=null,s0=0,dy=0,t0=0,drag=false;
+ sh.addEventListener('touchstart',e=>{if(e.touches.length!==1){y0=null;return}y0=e.touches[0].clientY;s0=sh.scrollTop;dy=0;drag=false;t0=Date.now()},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;
+  if(!drag){if(s0<=0&&sh.scrollTop<=0&&d>8){drag=true;sh.style.transition='none'}else return}
+  dy=Math.max(0,d);sh.style.transform='translateY('+dy+'px)';if(e.cancelable)e.preventDefault()},{passive:false});
+ const end=()=>{if(y0===null)return;y0=null;if(!drag)return;drag=false;sh.style.transition='';const v=dy/Math.max(1,Date.now()-t0);
+  if(dy>110||(v>.6&&dy>40))closeSheet();sh.style.transform=''};
+ sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)})();
 const pill=(label,on,fn)=>`<button class="pill ${on?'on':''}" onclick="${fn}"><i>${ic('check',12,3)}</i>${label}</button>`;
 
 function entry(r,names,sub){const s=status(r,names);
@@ -201,7 +209,7 @@ function home(){const names=fridgeNames();
  +`<div class="ctabs">${[{name:'전체'},...cats].map((c,i)=>`<button class="${cat===c.name?'on':''}" onclick="selCat(${i-1})">${esc(c.name)}</button>`).join('')}</div>`
  +(subList().length?`<div class="stabs">${['전체',...subList()].map((c,i)=>`<button class="${subF===c?'on':''}" onclick="selSub(${i-1})">${esc(c)}</button>`).join('')}</div>`:'')
  +`<div id="hl">${homeList()}</div>`
- +`<div style="display:flex;justify-content:center;gap:18px;margin:26px 0 8px;font-size:13px;color:var(--mute)"><button onclick="exportBackup()">백업 내보내기</button><button onclick="$('#bk').click()">백업에서 복원</button></div><input type="file" id="bk" accept=".json,application/json" hidden onchange="readBackup(this)">`}
+ +`<div style="display:flex;justify-content:center;gap:18px;margin:26px 0 8px;font-size:13px;color:var(--mute)"><button onclick="exportBackup()">백업 내보내기</button><button onclick="$('#bk').click()">백업에서 복원</button></div><input type="file" id="bk" accept=".json,application/json" hidden onchange="readBackup(this)"><div style="text-align:center;font-size:11px;color:var(--line);margin-bottom:8px">v1208-4</div>`}
 function homeList(){const names=fridgeNames();
  const list=recipes.filter(r=>(cat==='전체'||r.cat===cat)&&(subF==='전체'||r.sub===subF)&&(!q||r.title.includes(q)||r.ings.some(i=>i.n.includes(q)))&&(!homeReady||status(r,names).miss.length===0));
  return `<div class="sec">${esc(cat)}${subF!=='전체'?' › '+esc(subF):''}<span>${list.length}개<button onclick="editCats()" style="color:var(--t);margin-left:10px">분류 편집</button></span></div>`
